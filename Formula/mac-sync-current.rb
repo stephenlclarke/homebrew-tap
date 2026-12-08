@@ -1,9 +1,9 @@
 class MacSyncCurrent < Formula
   desc "Quiet file and settings sync between Macs"
   homepage "https://github.com/stephenlclarke/mac-sync"
-  url "https://github.com/stephenlclarke/mac-sync/releases/download/current/mac-sync-current-37ace947641d-arm64.tar.gz"
-  version "current.79.37ace947641d"
-  sha256 "f613d9edde779b6a248e36e96d0aac37528b874477565433c820394cd1cbf912"
+  url "https://github.com/stephenlclarke/mac-sync/releases/download/current/mac-sync-current-d3521f508f73-arm64.tar.gz"
+  version "current.82.d3521f508f73"
+  sha256 "c8f062095c40feb3d1269f6cb671b06bf7d4f6c7dff6277df3c5e273f865a43a"
   license any_of: ["AGPL-3.0-or-later", "MIT"]
 
   depends_on "age"
@@ -34,7 +34,7 @@ class MacSyncCurrent < Formula
   def caveats
     <<~EOS
       This formula installs the current prebuilt package asset:
-        mac-sync-current-37ace947641d-arm64.tar.gz
+        mac-sync-current-d3521f508f73-arm64.tar.gz
 
       Launch the installed Mac Sync app with:
         mac-sync ui

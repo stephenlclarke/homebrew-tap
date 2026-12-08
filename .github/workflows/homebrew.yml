@@ -107,8 +107,12 @@ jobs:
             printf 'EOF\n'
           } >> "$GITHUB_OUTPUT"
 
-          # AWS releases include an Intel build; other formulae may require Apple Silicon.
-          if grep -q -v '^Formula/aws-auto-approve\.rb$' "${RUNNER_TEMP}/formulae.txt"; then
+          # Current supports macOS 13+. Keep its full native ARM install test
+          # on the independent macOS 15 pool during macOS 26 capacity shortages.
+          # Other formulae retain their existing runner selection.
+          if [[ "$(cat "${RUNNER_TEMP}/formulae.txt")" == "Formula/mac-sync-current.rb" ]]; then
+            runner=macos-15
+          elif grep -q -v '^Formula/aws-auto-approve\.rb$' "${RUNNER_TEMP}/formulae.txt"; then
             runner=macos-26
           else
             runner=macos-26-intel
@@ -127,7 +131,7 @@ jobs:
           SELECTED_RUNNER: ${{ needs.select.outputs.runner }}
         run: |
           test "$SELECT_RESULT" = success
-          case "$SELECTED_RUNNER" in macos-26|macos-26-intel) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER" in macos-15|macos-26|macos-26-intel) ;; *) exit 1 ;; esac
 
       - name: Checkout tap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
