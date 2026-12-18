@@ -3,8 +3,8 @@
 <!-- markdownlint-disable MD013 MD033 -->
 <p>
   <img align="left" hspace="20" src="docs/images/container-family-icon.png" width="200" alt="Container family icon" />
+  <a href="docs/CATALOGUE.md"><img alt="Platform: macOS · ARM64 and Intel" src="https://img.shields.io/badge/apple-macOS%20%C2%B7%20ARM64%20and%20Intel-lightgrey?logo=apple&amp;logoColor=white" /></a>
   <a href="https://github.com/stephenlclarke/homebrew-tap/actions/workflows/homebrew.yml"><img alt="CI" src="https://github.com/stephenlclarke/homebrew-tap/actions/workflows/homebrew.yml/badge.svg?branch=main" /></a>
-  <a href="docs/CATALOGUE.md#container-release-stack"><img alt="Platform: macOS" src="https://img.shields.io/badge/macOS-lightgrey" /></a>
 </p>
 <br clear="left" />
 <!-- markdownlint-enable MD033 -->
