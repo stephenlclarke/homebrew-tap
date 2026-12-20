@@ -1,8 +1,10 @@
 # fix(pacman): install the published wgpu renderer
 
+This is a historical record of the original wgpu installation fix. The current formula uses the v1.1.1 source archive, and HEAD follows main; see [installation](INSTALL.md#pacman).
+
 ## Motivation
 
-See `ISSUE-pacman-wgpu-install.md`. The old formula downloads a Kitty-based release despite describing wgpu.
+See `ISSUE-pacman-wgpu-install.md`. The original formula needed to select the validated native-window source and verify its help output.
 
 ## Implementation
 

@@ -15,6 +15,7 @@ Homebrew formulae and casks for Stephen Clarke’s Container tools, utilities an
 
 - [Install the Container stack](docs/CATALOGUE.md#container-release-stack)
 - [Browse packages and maintenance guides](docs/CATALOGUE.md)
+- [Install or upgrade Pacman](INSTALL.md#pacman)
 - [Container family API docs](https://stephenlclarke.github.io/api/)
 
 <!-- devcontainer-docs:start -->

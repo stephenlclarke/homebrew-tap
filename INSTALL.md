@@ -89,10 +89,23 @@ brew uninstall --cask stephenlclarke/tap/elite
 
 Installation, upgrades and normal uninstallation preserve commanders and mission packs in `~/.xyzzy/elite`. The cask has no save-removal hooks and retains Homebrew's normal quarantine handling.
 
-## Other Formulae
+## Pacman
 
 ```sh
 brew install stephenlclarke/tap/pacman
+# For an existing installation:
+brew update
+brew upgrade stephenlclarke/tap/pacman
+brew test stephenlclarke/tap/pacman
+pacman --help
+pacman
+```
+
+The stable formula builds `1.1.1` from its checksum-verified source archive and uses the native wgpu GPU scene renderer. `brew install --HEAD stephenlclarke/tap/pacman` follows `main`. Direct [release binaries](https://github.com/stephenlclarke/pacman/releases/tag/v1.1.1) are also available for macOS ARM64, Windows x86-64 and Linux x86-64/ARM64. See the [download guide](https://github.com/stephenlclarke/pacman/blob/v1.1.1/README.md#download-a-binary-from-github) for checksums and extraction commands. A graphical desktop and supported GPU are needed to play; `--help` and the formula test do not open a window.
+
+## Other Formulae
+
+```sh
 brew install stephenlclarke/tap/battlezone
 brew install --HEAD stephenlclarke/tap/asteroids
 brew install --HEAD stephenlclarke/tap/defender

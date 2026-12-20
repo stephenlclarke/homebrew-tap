@@ -55,7 +55,7 @@ Elite installs the signed, notarized universal macOS app for Apple silicon and I
 
 Battlezone installs the native wgpu window build from a checksum-verified source archive. Run `battlezone --help` to check the installation, then `battlezone` to play. Use `brew upgrade stephenlclarke/tap/battlezone` after `brew update` to replace an older Kitty build. Its optional `--HEAD` installation follows `develop` until the port is integrated into `main`.
 
-Pacman installs the native wgpu window build from a checksum-verified source archive pinned to the published `wgpu` commit. Run `pacman --help` to check the installation, then `pacman` to play. Use `brew upgrade stephenlclarke/tap/pacman` after `brew update` to replace an older Kitty build. The optional `--HEAD` installation follows the `wgpu` branch until the port is integrated into `main`.
+Pacman `1.1.1` installs the native wgpu GPU scene renderer from the checksum-verified version-tag source archive. Run `pacman --help` to check the installation, then `pacman` to play. Use `brew update`, `brew upgrade stephenlclarke/tap/pacman` and `brew test stephenlclarke/tap/pacman` to upgrade and check an existing installation. HEAD follows `main`. Native macOS ARM64, Windows x86-64 and Linux x86-64/ARM64 archives are available from [Pacman v1.1.1](https://github.com/stephenlclarke/pacman/releases/tag/v1.1.1); its [download guide](https://github.com/stephenlclarke/pacman/blob/v1.1.1/README.md#download-a-binary-from-github) covers checksums, extraction and launch steps.
 
 ## FIX Decoders
 
