@@ -60,6 +60,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check synchronized formulae
+        run: scripts/sync-formulae.sh --check
+
+      - name: Check AWS release update boundaries
+        run: |
+          bash -n scripts/update-aws-auto-approve.sh
+          bash scripts/test-aws-release-update.sh
+
+      - name: Validate Ruby syntax
+        run: |
+          for formula in Formula/*.rb; do
+            ruby -c "${formula}"
+          done
+
+      - name: Reject stale compose install lanes
+        run: |
+          set -euo pipefail
+          if grep -R -n -E 'homebrew-develop|develop-debug|container-compose-plugin-develop|container-compose-snapshot|snapshot-bootstrap|snapshot/.+debug|sources/container-compose.*:.*develop' \
+            README.md INSTALL.md Formula/*.rb; then
+            printf 'stale compose develop or snapshot install lane reference found\n' >&2
+            exit 1
+          fi
+
       - name: Select formulae for Homebrew smoke
         id: formulae
         env:
@@ -120,10 +143,10 @@ jobs:
           printf 'runner=%s\n' "$runner" >> "$GITHUB_OUTPUT"
 
   formula:
-    name: Formula Syntax
+    name: Install selected formulae
     needs: select
-    if: always() && !cancelled()
-    runs-on: ${{ needs.select.outputs.runner || 'macos-26-intel' }}
+    if: needs.select.outputs.paths != ''
+    runs-on: ${{ needs.select.outputs.runner || 'ubuntu-latest' }}
     steps:
       - name: Require successful formula selection
         env:
@@ -137,29 +160,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Check synchronized formulae
-        run: scripts/sync-formulae.sh --check
-
-      - name: Check AWS release update boundaries
-        run: |
-          bash -n scripts/update-aws-auto-approve.sh
-          bash scripts/test-aws-release-update.sh
-
-      - name: Validate Ruby syntax
-        run: |
-          for formula in Formula/*.rb; do
-            ruby -c "${formula}"
-          done
-
-      - name: Reject stale compose install lanes
-        run: |
-          set -euo pipefail
-          if grep -R -n -E 'homebrew-develop|develop-debug|container-compose-plugin-develop|container-compose-snapshot|snapshot-bootstrap|snapshot/.+debug|sources/container-compose.*:.*develop' \
-            README.md INSTALL.md Formula/*.rb; then
-            printf 'stale compose develop or snapshot install lane reference found\n' >&2
-            exit 1
-          fi
 
       - name: Tap local formulae
         run: |
@@ -176,31 +176,6 @@ jobs:
             [[ -n "$formula" ]] || continue
             name="$(basename "${formula}" .rb)"
             brew audit --formula --strict --online "stephenlclarke/tap/${name}"
-          done <<< "$FORMULA_PATHS"
-
-      - name: Fetch selected formula archives
-        env:
-          FORMULA_PATHS: ${{ needs.select.outputs.paths }}
-        run: |
-          set -euo pipefail
-
-          is_head_only() {
-            brew info --json=v2 --formula "$1" | python3 -c \
-              'import json, sys; sys.exit(0 if json.load(sys.stdin)["formulae"][0]["versions"]["stable"] is None else 1)'
-          }
-
-          while IFS= read -r formula; do
-            [[ -n "$formula" ]] || continue
-            name="$(basename "${formula}" .rb)"
-            fetch_args=()
-            if is_head_only "stephenlclarke/tap/${name}"; then
-              fetch_args+=(--HEAD)
-            fi
-            if ((${#fetch_args[@]})); then
-              brew fetch --formula --force "${fetch_args[@]}" "stephenlclarke/tap/${name}"
-            else
-              brew fetch --formula --force "stephenlclarke/tap/${name}"
-            fi
           done <<< "$FORMULA_PATHS"
 
       - name: Prepare AWS CLI dependency on Intel runners
@@ -225,24 +200,16 @@ jobs:
         run: |
           set -euo pipefail
 
-          is_head_only() {
-            brew info --json=v2 --formula "$1" | python3 -c \
-              'import json, sys; sys.exit(0 if json.load(sys.stdin)["formulae"][0]["versions"]["stable"] is None else 1)'
-          }
-
           while IFS= read -r formula; do
             [[ -n "$formula" ]] || continue
-            name="$(basename "${formula}" .rb)"
-            install_args=()
-            if is_head_only "stephenlclarke/tap/${name}"; then
-              install_args+=(--HEAD)
-            fi
-            if ((${#install_args[@]})); then
-              brew install --formula "${install_args[@]}" "stephenlclarke/tap/${name}"
+            name="stephenlclarke/tap/$(basename "$formula" .rb)"
+            stable=$(brew info --json=v2 --formula "$name" | jq -er '.formulae[0].versions | if has("stable") then (.stable // "HEAD") else error("missing version") end')
+            if [[ "$stable" == HEAD ]]; then
+              brew install --formula --HEAD "$name"
             else
-              brew install --formula "stephenlclarke/tap/${name}"
+              brew install --formula "$name"
             fi
-            brew test "stephenlclarke/tap/${name}"
+            brew test "$name"
           done <<< "$FORMULA_PATHS"
 
       - name: Inspect selected formulae
@@ -255,3 +222,22 @@ jobs:
             name="$(basename "${formula}" .rb)"
             brew info --formula "stephenlclarke/tap/${name}"
           done <<< "$FORMULA_PATHS"
+
+  validate:
+    name: Formula Syntax
+    needs: [select, formula]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require syntax and all selected install checks
+        env:
+          SELECTION: ${{ needs.select.result }}
+          INSTALL: ${{ needs.formula.result }}
+          PATHS_SELECTED: ${{ needs.select.outputs.paths != '' }}
+        run: |
+          test "$SELECTION" = success
+          if [[ "$PATHS_SELECTED" == true ]]; then
+            test "$INSTALL" = success
+          else
+            test "$INSTALL" = skipped
+          fi
