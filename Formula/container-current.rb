@@ -1,9 +1,9 @@
 class ContainerCurrent < Formula
   desc "Create and run Linux containers using lightweight virtual machines"
   homepage "https://apple.github.io/container/documentation/"
-  url "https://github.com/stephenlclarke/container-compose/releases/download/current-c716f013f6380941fd5fd04168ce4fbff5b61027/container-current-c716f013f638-arm64.tar.gz"
-  version "current.1275.c716f013f638"
-  sha256 "59a485f709469fb826b7f582a7c027ced619d17186bc97fbf5c6ed56372529dd"
+  url "https://github.com/stephenlclarke/container-compose/releases/download/current-06c993ec9149ab0210d54b62548cefb15084f405/container-current-06c993ec9149-arm64.tar.gz"
+  version "current.1286.06c993ec9149"
+  sha256 "26b8f16650cde11570861cbee8816e13c6da28ba2606d4f0a27f9039b7ab0853"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -23,26 +23,19 @@ class ContainerCurrent < Formula
     bin.env_script_all_files libexec/"bin", CONTAINER_INSTALL_ROOT: opt_prefix
   end
 
-  def post_install
-    system libexec/"ensure-container-stopped.sh", "-a"
-    compose_plugin = HOMEBREW_PREFIX/"opt/container-compose-current/libexec/container-plugins/compose"
-    plugin_dir = opt_prefix/"libexec/container-plugins"
-    if compose_plugin.exist?
-      plugin_dir.mkpath
-      plugin_link = plugin_dir/"compose"
-      if plugin_link.symlink? || plugin_link.file?
-        rm plugin_link
-      elsif plugin_link.directory?
-        rm_r plugin_link
-      end
-      ln_s compose_plugin, plugin_link
+  post_install_steps do
+    run "ensure-container-stopped.sh", args: ["-a"], base: :libexec
+    if_path_exists "opt/container-compose-current/libexec/container-plugins/compose", base: :homebrew_prefix do
+      remove "container-plugins/compose", base: :libexec, recursive: true
+      symlink "opt/container-compose-current/libexec/container-plugins/compose", "container-plugins/compose",
+              source_base: :homebrew_prefix, target_base: :libexec
     end
   end
 
   def caveats
     <<~EOS
       This formula installs the current build prebuilt package asset:
-        container-current-c716f013f638-arm64.tar.gz
+        container-current-06c993ec9149-arm64.tar.gz
 
       If stephenlclarke/tap/container-compose-current is installed, this formula links
       the Compose plugin into:
