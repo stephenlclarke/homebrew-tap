@@ -12,6 +12,7 @@ on:
       - "INSTALL.md"
       - "README.md"
       - "scripts/sync-formulae.sh"
+      - "scripts/check-installed-stack.py"
       - "scripts/update-aws-auto-approve.sh"
       - "scripts/test-aws-release-update.sh"
       - ".github/workflows/aws-auto-approve-release.yml"
@@ -26,6 +27,7 @@ on:
       - "INSTALL.md"
       - "README.md"
       - "scripts/sync-formulae.sh"
+      - "scripts/check-installed-stack.py"
       - "scripts/update-aws-auto-approve.sh"
       - "scripts/test-aws-release-update.sh"
       - ".github/workflows/aws-auto-approve-release.yml"
@@ -99,6 +101,21 @@ jobs:
           if [[ ! -s "${RUNNER_TEMP}/formulae.txt" && "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             find Formula -maxdepth 1 -type f -name '*.rb' | sort > "${RUNNER_TEMP}/formulae.txt"
           fi
+
+          if grep -Fxq 'scripts/check-installed-stack.py' "$changed_files"; then
+            echo 'Formula/container-compose.rb' >> "$RUNNER_TEMP/formulae.txt"
+            sort -u -o "$RUNNER_TEMP/formulae.txt" "$RUNNER_TEMP/formulae.txt"
+          fi
+
+          # Install the host explicitly before its plugin, even when only the
+          # plugin recipe changed. Test both without reinstalling the dependency.
+          for lane in "" "-current"; do
+            if grep -Fxq "Formula/container-compose$lane.rb" "$RUNNER_TEMP/formulae.txt"; then
+              host="Formula/container$lane.rb"
+              { echo "$host"; grep -Fxv "$host" "$RUNNER_TEMP/formulae.txt"; } > "$RUNNER_TEMP/paired.txt"
+              mv "$RUNNER_TEMP/paired.txt" "$RUNNER_TEMP/formulae.txt"
+            fi
+          done
 
           {
             printf 'paths<<EOF\n'
@@ -237,6 +254,13 @@ jobs:
               brew install --formula "$name"
             fi
             brew test "$name"
+            case "$name" in
+              stephenlclarke/tap/container-compose|stephenlclarke/tap/container-compose-current)
+                host="${name/container-compose/container}"
+                brew postinstall "$host"
+                python3 scripts/check-installed-stack.py "$host" "$name"
+                ;;
+            esac
           done <<< "$FORMULA_PATHS"
 
       - name: Inspect selected formulae
