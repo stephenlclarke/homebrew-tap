@@ -41,7 +41,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  actions: read
 
 concurrency:
   group: homebrew-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
@@ -54,39 +54,16 @@ jobs:
     outputs:
       paths: ${{ steps.formulae.outputs.paths }}
       runner: ${{ steps.formulae.outputs.runner }}
+      installed: ${{ steps.previous.outputs.test }}
     steps:
       - name: Checkout tap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Check synchronized formulae
-        run: scripts/sync-formulae.sh --check
-
-      - name: Check AWS release update boundaries
-        run: |
-          bash -n scripts/update-aws-auto-approve.sh
-          bash scripts/test-aws-release-update.sh
-
-      - name: Validate Ruby syntax
-        run: |
-          for formula in Formula/*.rb; do
-            ruby -c "${formula}"
-          done
-
-      - name: Reject stale compose install lanes
-        run: |
-          set -euo pipefail
-          if grep -R -n -E 'homebrew-develop|develop-debug|container-compose-plugin-develop|container-compose-snapshot|snapshot-bootstrap|snapshot/.+debug|sources/container-compose.*:.*develop' \
-            README.md INSTALL.md Formula/*.rb; then
-            printf 'stale compose develop or snapshot install lane reference found\n' >&2
-            exit 1
-          fi
-
       - name: Select formulae for Homebrew smoke
         id: formulae
         env:
-          GH_TOKEN: ${{ github.token }}
           REQUESTED_FORMULA: ${{ inputs.formula }}
         shell: bash
         run: |
@@ -95,9 +72,8 @@ jobs:
 
           case "${GITHUB_EVENT_NAME}" in
             pull_request)
-              gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files" \
-                --paginate \
-                --jq '.[] | select(.status != "removed") | .filename' > "$changed_files"
+              # Compare the tested merge to its base, exactly as on main.
+              git diff --name-only --diff-filter=ACMR "$GITHUB_SHA^1" "$GITHUB_SHA" > "$changed_files"
               ;;
             push)
               before="${{ github.event.before }}"
@@ -142,10 +118,61 @@ jobs:
           fi
           printf 'runner=%s\n' "$runner" >> "$GITHUB_OUTPUT"
 
+      - name: Verify successful PR checks against the merged tree
+        if: github.event_name == 'push'
+        id: previous
+        uses: stephenlclarke/container-compose/.github/actions/verified-checks@06c993ec9149ab0210d54b62548cefb15084f405
+        with:
+          spec: >-
+            {"repo":"homebrew-tap","workflow":"homebrew.yml","prefix":"tap-checked-",
+             "checks":{"style":{"job":"Select Homebrew checks","labels":["ubuntu-latest"],
+             "steps":["Check synchronized formulae","Check AWS release update boundaries",
+             "Validate Ruby syntax","Reject stale compose install lanes","Record tested checkout"]},
+             "test":{"job":"Install selected formulae","labels":["${{ steps.formulae.outputs.runner }}"],
+             "steps":["Require successful formula selection","Audit selected formulae",
+             "Install and test selected formulae","Inspect selected formulae"]}}}
+
+      - name: Check synchronized formulae
+        if: steps.previous.outputs.style != 'true'
+        run: scripts/sync-formulae.sh --check
+
+      - name: Check AWS release update boundaries
+        if: steps.previous.outputs.style != 'true'
+        run: |
+          bash -n scripts/update-aws-auto-approve.sh
+          bash scripts/test-aws-release-update.sh
+
+      - name: Validate Ruby syntax
+        if: steps.previous.outputs.style != 'true'
+        run: |
+          for formula in Formula/*.rb; do
+            ruby -c "${formula}"
+          done
+
+      - name: Reject stale compose install lanes
+        if: steps.previous.outputs.style != 'true'
+        run: |
+          set -euo pipefail
+          if grep -R -n -E 'homebrew-develop|develop-debug|container-compose-plugin-develop|container-compose-snapshot|snapshot-bootstrap|snapshot/.+debug|sources/container-compose.*:.*develop' \
+            README.md INSTALL.md Formula/*.rb; then
+            printf 'stale compose develop or snapshot install lane reference found\n' >&2
+            exit 1
+          fi
+
+      - name: Record tested checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: tap-checked-${{ github.sha }}
+          path: .github/workflows/homebrew.yml
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
   formula:
     name: Install selected formulae
     needs: select
-    if: needs.select.outputs.paths != ''
+    if: needs.select.outputs.paths != '' && needs.select.outputs.installed != 'true'
     runs-on: ${{ needs.select.outputs.runner || 'ubuntu-latest' }}
     steps:
       - name: Require successful formula selection
@@ -233,10 +260,11 @@ jobs:
         env:
           SELECTION: ${{ needs.select.result }}
           INSTALL: ${{ needs.formula.result }}
+          VERIFIED_INSTALL: ${{ needs.select.outputs.installed }}
           PATHS_SELECTED: ${{ needs.select.outputs.paths != '' }}
         run: |
           test "$SELECTION" = success
-          if [[ "$PATHS_SELECTED" == true ]]; then
+          if [[ "$PATHS_SELECTED" == true && "$VERIFIED_INSTALL" != true ]]; then
             test "$INSTALL" = success
           else
             test "$INSTALL" = skipped
