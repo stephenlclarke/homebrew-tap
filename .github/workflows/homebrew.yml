@@ -123,10 +123,10 @@ jobs:
             printf 'EOF\n'
           } >> "$GITHUB_OUTPUT"
 
-          # Current supports macOS 13+. Keep its full native ARM install test
-          # on the independent macOS 15 pool during macOS 26 capacity shortages.
-          # Other formulae retain their existing runner selection.
-          if [[ "$(cat "${RUNNER_TEMP}/formulae.txt")" == "Formula/mac-sync-current.rb" ]]; then
+          # The matched stack targets macOS 15 on ARM. Check its minimum
+          # supported OS without waiting for the macOS 26 signing pool.
+          if [[ -s "$RUNNER_TEMP/formulae.txt" ]] &&
+            ! grep -Evq '^Formula/(mac-sync-current|container(-compose)?(-current)?)[.]rb$' "$RUNNER_TEMP/formulae.txt"; then
             runner=macos-15
           elif grep -q -v '^Formula/aws-auto-approve\.rb$' "${RUNNER_TEMP}/formulae.txt"; then
             runner=macos-26
