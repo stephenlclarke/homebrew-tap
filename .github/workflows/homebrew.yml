@@ -112,7 +112,12 @@ jobs:
           for lane in "" "-current"; do
             if grep -Fxq "Formula/container-compose$lane.rb" "$RUNNER_TEMP/formulae.txt"; then
               host="Formula/container$lane.rb"
-              { echo "$host"; grep -Fxv "$host" "$RUNNER_TEMP/formulae.txt"; } > "$RUNNER_TEMP/paired.txt"
+              plugin="Formula/container-compose$lane.rb"
+              {
+                echo "$host"
+                echo "$plugin"
+                awk -v h="$host" -v p="$plugin" '$0 != h && $0 != p' "$RUNNER_TEMP/formulae.txt"
+              } > "$RUNNER_TEMP/paired.txt"
               mv "$RUNNER_TEMP/paired.txt" "$RUNNER_TEMP/formulae.txt"
             fi
           done
@@ -123,11 +128,11 @@ jobs:
             printf 'EOF\n'
           } >> "$GITHUB_OUTPUT"
 
-          # The matched stack targets macOS 15 on ARM. Check its minimum
-          # supported OS without waiting for the macOS 26 signing pool.
-          if [[ -s "$RUNNER_TEMP/formulae.txt" ]] &&
-            ! grep -Evq '^Formula/(mac-sync-current|container(-compose)?(-current)?)[.]rb$' "$RUNNER_TEMP/formulae.txt"; then
+          # Use the same macOS ARM image as the signed stack release.
+          if [[ "$(cat "$RUNNER_TEMP/formulae.txt")" == "Formula/mac-sync-current.rb" ]]; then
             runner=macos-15
+          elif grep -Eq '^Formula/container(-compose)?(-current)?[.]rb$' "$RUNNER_TEMP/formulae.txt"; then
+            runner=xcode-27
           elif grep -q -v '^Formula/aws-auto-approve\.rb$' "${RUNNER_TEMP}/formulae.txt"; then
             runner=macos-26
           else
@@ -198,7 +203,7 @@ jobs:
           SELECTED_RUNNER: ${{ needs.select.outputs.runner }}
         run: |
           test "$SELECT_RESULT" = success
-          case "$SELECTED_RUNNER" in macos-15|macos-26|macos-26-intel) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER" in xcode-27|macos-15|macos-26|macos-26-intel) ;; *) exit 1 ;; esac
 
       - name: Checkout tap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -259,6 +264,10 @@ jobs:
                 host="${name/container-compose/container}"
                 brew postinstall "$host"
                 python3 scripts/check-installed-stack.py "$host" "$name"
+                # The two lanes expose the same command names.
+                if [[ "$name" == *-current ]] && grep -Fxq 'Formula/container.rb' <<< "$FORMULA_PATHS"; then
+                  brew unlink "$name" "$host"
+                fi
                 ;;
             esac
           done <<< "$FORMULA_PATHS"

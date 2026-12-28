@@ -7,7 +7,7 @@ class ContainerComposeCurrent < Formula
   license "Apache-2.0"
 
   depends_on arch: :arm64
-  depends_on macos: :sequoia
+  depends_on macos: :tahoe
   depends_on "stephenlclarke/tap/container-current"
 
   def install
