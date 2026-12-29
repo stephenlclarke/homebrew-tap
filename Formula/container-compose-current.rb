@@ -1,9 +1,9 @@
 class ContainerComposeCurrent < Formula
   desc "Docker Compose style plugin for Apple's container CLI"
   homepage "https://github.com/stephenlclarke/container-compose"
-  url "https://github.com/stephenlclarke/container-compose/releases/download/current-6bee88a726b65a09c98dfcbe4f76b4e08b11bc56/container-compose-plugin-current-6bee88a726b6-arm64.tar.gz"
-  version "current.1292.6bee88a726b6"
-  sha256 "dd015c242b1f6d844c6b9d62c7cbaddde138de0f54b51a2ddfe37c80f010af5f"
+  url "https://github.com/stephenlclarke/container-compose/releases/download/current-11e419d5f70c2057b363eda28553b6bbb3d16c7f/container-compose-plugin-current-11e419d5f70c-arm64.tar.gz"
+  version "current.1296.11e419d5f70c"
+  sha256 "62dcd59cda5c541f65001e7610bc283ce40c3d11e0e2889ecf6657e3465e6765"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -32,7 +32,7 @@ class ContainerComposeCurrent < Formula
         brew services restart stephenlclarke/tap/container-current
 
       This formula installs the current build prebuilt package asset:
-        container-compose-plugin-current-6bee88a726b6-arm64.tar.gz
+        container-compose-plugin-current-11e419d5f70c-arm64.tar.gz
     EOS
   end
 
