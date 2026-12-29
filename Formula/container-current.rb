@@ -1,9 +1,9 @@
 class ContainerCurrent < Formula
   desc "Create and run Linux containers using lightweight virtual machines"
   homepage "https://apple.github.io/container/documentation/"
-  url "https://github.com/stephenlclarke/container-compose/releases/download/current-978d7bb13cff12f307331e2db9e77bc8256128d5/container-current-978d7bb13cff-arm64.tar.gz"
-  version "current.1298.978d7bb13cff"
-  sha256 "41d36d2d8c8b3d1217fd12729d09f8040b4d17d1ce6e111560e43335cdeebb79"
+  url "https://github.com/stephenlclarke/container-compose/releases/download/current-a1d247f283a27042e2c433b26471d76ad58f69c8/container-current-a1d247f283a2-arm64.tar.gz"
+  version "current.1300.a1d247f283a2"
+  sha256 "dfc0164e4722c4128ab639fb39e70b338e88e0e58ca7873bd4e8b89c275c4b34"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -35,7 +35,7 @@ class ContainerCurrent < Formula
   def caveats
     <<~EOS
       This formula installs the current build prebuilt package asset:
-        container-current-978d7bb13cff-arm64.tar.gz
+        container-current-a1d247f283a2-arm64.tar.gz
 
       If stephenlclarke/tap/container-compose-current is installed, this formula links
       the Compose plugin into:

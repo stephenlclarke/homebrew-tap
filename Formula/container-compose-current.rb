@@ -1,9 +1,9 @@
 class ContainerComposeCurrent < Formula
   desc "Docker Compose style plugin for Apple's container CLI"
   homepage "https://github.com/stephenlclarke/container-compose"
-  url "https://github.com/stephenlclarke/container-compose/releases/download/current-978d7bb13cff12f307331e2db9e77bc8256128d5/container-compose-plugin-current-978d7bb13cff-arm64.tar.gz"
-  version "current.1298.978d7bb13cff"
-  sha256 "d32c7ff75db96a51cf1be39dacb66ab6c6f31b546377aa33e7e872b7b5fe7f87"
+  url "https://github.com/stephenlclarke/container-compose/releases/download/current-a1d247f283a27042e2c433b26471d76ad58f69c8/container-compose-plugin-current-a1d247f283a2-arm64.tar.gz"
+  version "current.1300.a1d247f283a2"
+  sha256 "653d78e354f40132dcfa0f95b658458f8ae3f9c9689e066768243433dc08664a"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -32,12 +32,12 @@ class ContainerComposeCurrent < Formula
         brew services restart stephenlclarke/tap/container-current
 
       This formula installs the current build prebuilt package asset:
-        container-compose-plugin-current-978d7bb13cff-arm64.tar.gz
+        container-compose-plugin-current-a1d247f283a2-arm64.tar.gz
     EOS
   end
 
   test do
-    assert_match "0.16.3", shell_output("#{bin}/container-compose version --short")
+    assert_match "0.16.4", shell_output("#{bin}/container-compose version --short")
     assert_path_exists libexec/"container-plugins/compose/config.toml"
     assert_path_exists libexec/"container-plugins/compose/resources/container-compose-icon.png"
     assert_predicate libexec/"container-plugins/compose/resources/compose-normalizer", :executable?
