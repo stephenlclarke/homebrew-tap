@@ -1,8 +1,8 @@
 class ContainerCompose < Formula
   desc "Docker Compose style plugin for Apple's container CLI"
   homepage "https://github.com/stephenlclarke/container-compose"
-  url "https://github.com/stephenlclarke/container-compose/releases/download/0.16.3/container-compose-plugin-release-arm64.tar.gz"
-  sha256 "a1f1d10958b46f92978237ef0af2fe6540130807ea1713158fc132162a1363d3"
+  url "https://github.com/stephenlclarke/container-compose/releases/download/0.16.4/container-compose-plugin-release-arm64.tar.gz"
+  sha256 "73e72153b2e51862efc993b99585a549abcfab9c2a0bdd3c9a1f39ecf2362d85"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -36,7 +36,7 @@ class ContainerCompose < Formula
   end
 
   test do
-    assert_match "0.16.3", shell_output("#{bin}/container-compose version --short")
+    assert_match "0.16.4", shell_output("#{bin}/container-compose version --short")
     assert_path_exists libexec/"container-plugins/compose/config.toml"
     assert_path_exists libexec/"container-plugins/compose/resources/container-compose-icon.png"
     assert_predicate libexec/"container-plugins/compose/resources/compose-normalizer", :executable?

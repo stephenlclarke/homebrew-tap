@@ -1,8 +1,8 @@
 class Container < Formula
   desc "Create and run Linux containers using lightweight virtual machines"
   homepage "https://apple.github.io/container/documentation/"
-  url "https://github.com/stephenlclarke/container-compose/releases/download/0.16.3/container-release-arm64.tar.gz"
-  sha256 "41d36d2d8c8b3d1217fd12729d09f8040b4d17d1ce6e111560e43335cdeebb79"
+  url "https://github.com/stephenlclarke/container-compose/releases/download/0.16.4/container-release-arm64.tar.gz"
+  sha256 "dfc0164e4722c4128ab639fb39e70b338e88e0e58ca7873bd4e8b89c275c4b34"
   license "Apache-2.0"
 
   depends_on arch: :arm64
