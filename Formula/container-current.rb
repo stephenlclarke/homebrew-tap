@@ -1,9 +1,9 @@
 class ContainerCurrent < Formula
   desc "Create and run Linux containers using lightweight virtual machines"
   homepage "https://apple.github.io/container/documentation/"
-  url "https://github.com/stephenlclarke/container/releases/download/homebrew-main-395-7e878c6c25e1/container-homebrew-main-release-arm64.tar.gz"
-  version "current.1308.ebb0b34c0f8a"
-  sha256 "dfc0164e4722c4128ab639fb39e70b338e88e0e58ca7873bd4e8b89c275c4b34"
+  url "https://github.com/stephenlclarke/container/releases/download/homebrew-main-396-b9ab00387ba9/container-homebrew-main-release-arm64.tar.gz"
+  version "current.1309.579b7cd9cd3c"
+  sha256 "eed035c211f712ca58159690285da63850dfed6221f51a7ab0555f5fe0804824"
   license "Apache-2.0"
 
   depends_on arch: :arm64
