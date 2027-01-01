@@ -13,6 +13,7 @@ on:
       - "README.md"
       - "scripts/sync-formulae.sh"
       - "scripts/check-installed-stack.py"
+      - "scripts/prepare-tap-mbp.sh"
       - "scripts/update-aws-auto-approve.sh"
       - "scripts/test-aws-release-update.sh"
       - ".github/workflows/aws-auto-approve-release.yml"
@@ -28,6 +29,7 @@ on:
       - "README.md"
       - "scripts/sync-formulae.sh"
       - "scripts/check-installed-stack.py"
+      - "scripts/prepare-tap-mbp.sh"
       - "scripts/update-aws-auto-approve.sh"
       - "scripts/test-aws-release-update.sh"
       - ".github/workflows/aws-auto-approve-release.yml"
@@ -66,6 +68,15 @@ jobs:
       - name: Select formulae for Homebrew smoke
         id: formulae
         env:
+          TRUSTED_MAC: >-
+            ${{
+              github.repository == 'stephenlclarke/homebrew-tap' &&
+              github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+              ((github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.ref_protected) ||
+               (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+                github.event.pull_request.head.repo.full_name == github.repository &&
+                github.event.pull_request.user.login == github.repository_owner))
+            }}
           REQUESTED_FORMULA: ${{ inputs.formula }}
         shell: bash
         run: |
@@ -102,7 +113,7 @@ jobs:
             find Formula -maxdepth 1 -type f -name '*.rb' | sort > "${RUNNER_TEMP}/formulae.txt"
           fi
 
-          if grep -Fxq -e 'scripts/check-installed-stack.py' -e '.github/workflows/homebrew.yml' "$changed_files"; then
+          if grep -Fxq -e 'scripts/prepare-tap-mbp.sh' -e 'scripts/check-installed-stack.py' -e '.github/workflows/homebrew.yml' "$changed_files"; then
             printf '%s\n' Formula/container-compose{,-current}.rb >> "$RUNNER_TEMP/formulae.txt"
             sort -u -o "$RUNNER_TEMP/formulae.txt" "$RUNNER_TEMP/formulae.txt"
           fi
@@ -128,17 +139,22 @@ jobs:
             printf 'EOF\n'
           } >> "$GITHUB_OUTPUT"
 
-          # Use the same macOS ARM image as the signed stack release.
+          # Keep unrelated formulae and external PRs off the owner's Mac.
+          identity='GitHub Actions '
+          stack='^Formula/container(-compose)?(-current)?[.]rb$'
           if [[ "$(cat "$RUNNER_TEMP/formulae.txt")" == "Formula/mac-sync-current.rb" ]]; then
             runner=macos-15
-          elif grep -Eq '^Formula/container(-compose)?(-current)?[.]rb$' "$RUNNER_TEMP/formulae.txt"; then
+          elif [[ "$TRUSTED_MAC" == true && -s "$RUNNER_TEMP/formulae.txt" ]] && ! grep -Evq "$stack" "$RUNNER_TEMP/formulae.txt"; then
+            runner=tap-mbp
+            identity=tap-mbp
+          elif grep -Eq "$stack" "$RUNNER_TEMP/formulae.txt"; then
             runner=xcode-27
           elif grep -q -v '^Formula/aws-auto-approve\.rb$' "${RUNNER_TEMP}/formulae.txt"; then
             runner=macos-26
           else
             runner=macos-26-intel
           fi
-          printf 'runner=%s\n' "$runner" >> "$GITHUB_OUTPUT"
+          printf 'runner=%s\nidentity=%s\n' "$runner" "$identity" >> "$GITHUB_OUTPUT"
 
       - name: Verify successful PR checks against the merged tree
         if: github.event_name == 'push'
@@ -151,6 +167,7 @@ jobs:
              "steps":["Check synchronized formulae","Check AWS release update boundaries",
              "Validate Ruby syntax","Reject stale compose install lanes","Record tested checkout"]},
              "test":{"job":"Install selected formulae","labels":["${{ steps.formulae.outputs.runner }}"],
+             "runner":"${{ steps.formulae.outputs.identity }}",
              "steps":["Require successful formula selection","Audit selected formulae",
              "Install and test selected formulae","Require every selected formula to pass","Inspect selected formulae"]}}}
 
@@ -196,6 +213,7 @@ jobs:
     needs: select
     if: needs.select.outputs.paths != '' && needs.select.outputs.installed != 'true'
     runs-on: ${{ needs.select.outputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 30
     steps:
       - name: Require successful formula selection
         env:
@@ -203,16 +221,30 @@ jobs:
           SELECTED_RUNNER: ${{ needs.select.outputs.runner }}
         run: |
           test "$SELECT_RESULT" = success
-          case "$SELECTED_RUNNER" in xcode-27|macos-15|macos-26|macos-26-intel) ;; *) exit 1 ;; esac
+          case "$SELECTED_RUNNER" in
+            tap-mbp) test "$RUNNER_NAME" = tap-mbp && test "$RUNNER_ARCH" = ARM64 || exit 1 ;;
+            xcode-27|macos-15|macos-26|macos-26-intel) ;;
+            *) exit 1 ;;
+          esac
 
       - name: Checkout tap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare isolated Homebrew on the MBP
+        if: needs.select.outputs.runner == 'tap-mbp'
+        run: /opt/homebrew/bin/bash scripts/prepare-tap-mbp.sh
 
       - name: Tap local formulae
         run: |
           set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+            test "$(command -v brew)" = "${TAP_PREFIX:?}/bin/brew"
+            test "$(brew --prefix)" = "$TAP_PREFIX"
+            brew doctor check_homebrew_prefix_in_sandbox
+          fi
           brew tap stephenlclarke/tap "${GITHUB_WORKSPACE}"
           brew trust --tap stephenlclarke/tap
 
@@ -294,6 +326,13 @@ jobs:
             name="$(basename "${formula}" .rb)"
             brew info --formula "stephenlclarke/tap/${name}"
           done 3<<< "$FORMULA_PATHS" </dev/null
+
+      - name: Remove disposable Homebrew installation
+        if: always() && needs.select.outputs.runner == 'tap-mbp'
+        run: |
+          if [[ "${TAP_ROOT:-}" =~ ^/Users/$(id -un)/Library/Caches/tap-mbp/job[.][a-zA-Z0-9]{8}$ && -O "$TAP_ROOT" && ! -L "$TAP_ROOT" ]]; then
+            rm -rf -- "$TAP_ROOT"
+          fi
 
   validate:
     name: Formula Syntax
