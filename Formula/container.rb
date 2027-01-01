@@ -1,8 +1,9 @@
 class Container < Formula
   desc "Create and run Linux containers using lightweight virtual machines"
   homepage "https://apple.github.io/container/documentation/"
-  url "https://github.com/stephenlclarke/container-compose/releases/download/0.16.4/container-release-arm64.tar.gz"
-  sha256 "dfc0164e4722c4128ab639fb39e70b338e88e0e58ca7873bd4e8b89c275c4b34"
+  url "https://github.com/stephenlclarke/container/releases/download/homebrew-main-396-b9ab00387ba9/container-homebrew-main-release-arm64.tar.gz"
+  version "0.16.5"
+  sha256 "eed035c211f712ca58159690285da63850dfed6221f51a7ab0555f5fe0804824"
   license "Apache-2.0"
 
   depends_on arch: :arm64
@@ -34,7 +35,7 @@ class Container < Formula
   def caveats
     <<~EOS
       This formula installs the stable release prebuilt package asset:
-        container-release-arm64.tar.gz
+        container-homebrew-main-release-arm64.tar.gz
 
       If stephenlclarke/tap/container-compose is installed, this formula links
       the Compose plugin into:
