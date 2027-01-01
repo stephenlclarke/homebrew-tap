@@ -131,3 +131,22 @@ gh secret set AWS_AUTO_APPROVE_REVIEW_TOKEN --repo stephenlclarke/homebrew-tap
 ```
 
 Paste the token into the terminal prompt, not a chat or a committed file. Set an expiry and rotate it before expiry. Without this secret, the updater stops before review/auto-merge. An expired token fails closed. The token cannot push source or modify repository administration; it is used only for the validated PR review.
+
+## Container installation checks on the MBP
+
+The tap sends Container-only checks to the dedicated `tap-mbp` runner for
+owner pushes and dispatches on protected main and owner PRs from this repo.
+External PRs and mixed selections stay on GitHub-hosted runners. The MBP
+needs the enrolled SSD mounted, its tap LaunchAgent online and a working
+Apple silicon Homebrew installation at `/opt/homebrew`.
+
+Each job uses a disposable internal Homebrew prefix and home directory.
+The runner workspace and archive cache stay on the SSD. Homebrew's
+sandbox blocks `launchctl` in formula hooks to protect running containers.
+The workflow checks both the host and plugin, including their link and
+signed binaries. A matching PR result can be reused on main.
+
+To check one pair, dispatch the Homebrew workflow on main with
+`container-compose-current` or `container-compose`. If the job queues,
+check the SSD and the `tap-mbp` runner in the tap's Actions settings.
+Do not assign the job to a signing runner.
